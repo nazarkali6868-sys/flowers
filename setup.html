@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Кнопка для бота</title>
+<style>:root{color-scheme:light dark}body{font:18px system-ui;max-width:480px;margin:0 auto;padding:24px}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border-radius:10px}</style></head><body>
+<p>1. Нажмите «Старт» в своём боте.<br>2. Вставьте токен и найдите чаты.</p>
+<input id="t" type="password" placeholder="Токен от BotFather" autocomplete="off">
+<button id="f">Найти чаты</button><p id="m"></p><div id="l"></div>
+<script>
+const $=id=>document.getElementById(id);
+async function api(method,data){
+  const tok=($('t').value.match(/\d+:[\w-]{30,}/)||[])[0];
+  if(!tok)throw new Error('Это не похоже на токен. Скопируйте его целиком.');
+  const r=await (await fetch(`https://api.telegram.org/bot${tok}/${method}`,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})})).json();
+  if(!r.ok)throw new Error(r.error_code===401?'Токен не подходит. Возьмите самый новый.':r.error_code+': '+r.description);
+  return r.result}
+$('f').onclick=async()=>{
+  $('l').textContent='';$('m').textContent='Ищу…';
+  try{
+    const chats=new Map();
+    for(const u of await api('getUpdates'))
+      if(u.message&&u.message.chat.type==='private')chats.set(u.message.chat.id,u.message.chat);
+    $('m').textContent=chats.size?'Кому отправить?':'Чатов нет. Отправьте боту /start и нажмите «Найти чаты» ещё раз.';
+    for(const c of chats.values()){
+      const b=document.createElement('button');b.textContent='Отправить: '+[c.first_name,c.last_name].filter(Boolean).join(' ');
+      b.onclick=async()=>{try{
+        await api('sendMessage',{chat_id:c.id,text:'<i>для тебя</i> 🌸',parse_mode:'HTML',reply_markup:{inline_keyboard:[[
+          {text:'открыть',web_app:{url:'https://nazarkali6868-sys.github.io/flowers/'}}]]}});
+        $('m').textContent='Отправлено! Загляните в бота.'}catch(e){$('m').textContent=e.message}};
+      $('l').append(b)}
+  }catch(e){$('m').textContent=e.message}};
+</script></body></html>
